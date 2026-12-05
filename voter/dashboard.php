@@ -207,9 +207,11 @@ if ($election) {
     <p>
         <a href="../auth/logout.php">Logout</a>
     </p>
-    
+
     <p>
     <a href="history.php">Voting History</a>
+
+    <p><a href="../auth/change-password.php">Change Password</a></p>
 </p>
 
 </div>

@@ -1,103 +1,177 @@
 
-
-
 <?php
 session_start();
 
 require_once '../config/database.php';
 
-// Check admin access
+// Admin access protection
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../auth/login.php');
-    exit;
+    header("Location: ../auth/login.php");
+    exit();
 }
 
-// Get dashboard statistics
-$totalVoters = $pdo->query(
-    "SELECT COUNT(*) FROM voters"
-)->fetchColumn();
+// Count voters
+$total_voters = $pdo->query("
+    SELECT COUNT(*) FROM voters
+")->fetchColumn();
 
-$totalCandidates = $pdo->query(
-    "SELECT COUNT(*) FROM candidates"
-)->fetchColumn();
+// Count candidates
+$total_candidates = $pdo->query("
+    SELECT COUNT(*) FROM candidates
+")->fetchColumn();
 
-$totalElections = $pdo->query(
-    "SELECT COUNT(*) FROM elections"
-)->fetchColumn();
+// Count elections
+$total_elections = $pdo->query("
+    SELECT COUNT(*) FROM elections
+")->fetchColumn();
 
-$totalVotes = $pdo->query(
-    "SELECT COUNT(*) FROM votes"
-)->fetchColumn();
+// Count votes
+$total_votes = $pdo->query("
+    SELECT COUNT(*) FROM votes
+")->fetchColumn();
 
 // Get elections
-$stmt = $pdo->query(
-    "SELECT * FROM elections ORDER BY election_id DESC"
-);
+$stmt = $pdo->query("
+    SELECT *
+    FROM elections
+    ORDER BY election_id DESC
+");
+
 $elections = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Escape output
-function e($value) {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Admin Dashboard</title>
+
     <link rel="stylesheet" href="../assets/style.css">
 </head>
+
 <body>
 
-<h1>Admin Dashboard</h1>
+<div class="container">
 
-<p>Welcome, <?= e($_SESSION['username']) ?>!</p>
+    <h1>Admin Dashboard</h1>
 
-<nav>
-    <a href="dashboard.php">Dashboard</a> |
-    <a href="voters.php">Manage Voters</a> |
-    <a href="candidates.php">Manage Candidates</a> |
-    <a href="results.php">Election Results</a> |
-    <a href="../auth/logout.php">Logout</a>
-</nav>
+    <p>
+        Welcome,
+        <strong>
+            <?= htmlspecialchars($_SESSION['username']) ?>
+        </strong>
+    </p>
 
-<hr>
+    <hr>
 
-<h2>System Overview</h2>
+    <h2>System Overview</h2>
 
-<p>Total Voters: <?= e($totalVoters) ?></p>
-<p>Total Candidates: <?= e($totalCandidates) ?></p>
-<p>Total Elections: <?= e($totalElections) ?></p>
-<p>Total Votes: <?= e($totalVotes) ?></p>
+    <div class="dashboard-stats">
 
-<hr>
+        <div class="stat-card">
+            <h3>Total Voters</h3>
+            <p><?= (int)$total_voters ?></p>
+        </div>
 
-<h2>Election List</h2>
+        <div class="stat-card">
+            <h3>Total Candidates</h3>
+            <p><?= (int)$total_candidates ?></p>
+        </div>
 
-<table border="1" cellpadding="8">
-    <tr>
-        <th>Election Name</th>
-        <th>Start Date</th>
-        <th>End Date</th>
-        <th>Status</th>
-    </tr>
+        <div class="stat-card">
+            <h3>Total Elections</h3>
+            <p><?= (int)$total_elections ?></p>
+        </div>
 
-    <?php foreach ($elections as $election): ?>
-        <tr>
-            <td><?= e($election['election_name']) ?></td>
-            <td><?= e($election['start_date']) ?></td>
-            <td><?= e($election['end_date']) ?></td>
-            <td><?= e($election['status']) ?></td>
-        </tr>
-    <?php endforeach; ?>
+        <div class="stat-card">
+            <h3>Total Votes</h3>
+            <p><?= (int)$total_votes ?></p>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <h2>Management</h2>
+
+    <p><a href="voters.php">Manage Voters</a></p>
+
+    <p><a href="candidates.php">Manage Candidates</a></p>
+
+    <p><a href="results.php">View Election Results</a></p>
+
+    <p><a href="elections.php">Manage Elections</a></p>
+
+    <p><a href="positions.php">Manage Positions</a></p>
+
+    <p><a href="account-status.php">Manage Voter Accounts</a></p>
+
+    <p><a href="../auth/change-password.php">Change Password</a></p>
+
+    <hr>
+
+    <h2>Election List</h2>
 
     <?php if (empty($elections)): ?>
-        <tr>
-            <td colspan="4">No elections available.</td>
-        </tr>
+
+        <p>No elections have been created.</p>
+
+    <?php else: ?>
+
+        <table border="1" cellpadding="10" cellspacing="0" width="100%">
+
+            <thead>
+                <tr>
+                    <th>Election Name</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <?php foreach ($elections as $election): ?>
+
+                    <tr>
+
+                        <td>
+                            <?= htmlspecialchars($election['election_name']) ?>
+                        </td>
+
+                        <td>
+                            <?= htmlspecialchars($election['start_date']) ?>
+                        </td>
+
+                        <td>
+                            <?= htmlspecialchars($election['end_date']) ?>
+                        </td>
+
+                        <td>
+                            <?= htmlspecialchars(ucfirst($election['status'])) ?>
+                        </td>
+
+                    </tr>
+
+                <?php endforeach; ?>
+
+            </tbody>
+
+        </table>
+
     <?php endif; ?>
-</table>
+
+    <hr>
+
+    <p>
+        <a href="../auth/logout.php">Logout</a>
+    </p>
+
+</div>
 
 </body>
 </html>
