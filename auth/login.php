@@ -1,35 +1,48 @@
 
 <?php
 session_start();
+
 require_once "../config/database.php";
 
 $error = "";
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    $username = $_POST["username"];
-    $password = $_POST["password"];
+    $username = trim($_POST["username"] ?? "");
+    $password = $_POST["password"] ?? "";
 
-    $stmt = $pdo->prepare(
-        "SELECT * FROM users WHERE username = ?"
-    );
+    $stmt = $pdo->prepare("
+        SELECT user_id, username, password, role, account_status
+        FROM users
+        WHERE username = ?
+        LIMIT 1
+    ");
+
     $stmt->execute([$username]);
 
-    $user = $stmt->fetch();
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if ($user && password_verify($password, $user["password"])) {
+    if (
+        $user &&
+        password_verify($password, $user["password"]) &&
+        $user["account_status"] === "active"
+    ) {
 
         session_regenerate_id(true);
 
-        $_SESSION["user_id"] = $user["id"];
+        $_SESSION["user_id"] = $user["user_id"];
+        $_SESSION["username"] = $user["username"];
         $_SESSION["role"] = $user["role"];
 
-        if ($user["role"] == "admin") {
+        if ($user["role"] === "admin") {
             header("Location: ../admin/dashboard.php");
-        } else {
-            header("Location: ../voter/dashboard.php");
+            exit;
         }
-        exit();
+
+        if ($user["role"] === "voter") {
+            header("Location: ../voter/dashboard.php");
+            exit;
+        }
 
     } else {
         $error = "Invalid username or password.";
@@ -38,8 +51,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>Online Voting Login</title>
     <link rel="stylesheet" href="../assets/style.css">
 </head>
@@ -49,17 +63,27 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
     <h2>Online Voting System</h2>
 
-    <p style="color:red;">
-        <?= htmlspecialchars($error) ?>
-    </p>
+    <?php if (!empty($error)): ?>
+        <p style="color:red;">
+            <?= htmlspecialchars($error) ?>
+        </p>
+    <?php endif; ?>
 
     <form method="POST">
 
-        <input type="text" name="username"
-               placeholder="Username" required>
+        <input
+            type="text"
+            name="username"
+            placeholder="Username"
+            required
+        >
 
-        <input type="password" name="password"
-               placeholder="Password" required>
+        <input
+            type="password"
+            name="password"
+            placeholder="Password"
+            required
+        >
 
         <button type="submit">Login</button>
 
