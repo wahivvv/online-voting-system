@@ -123,6 +123,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $biography
                     ]);
 
+                    logActivity(
+    $pdo,
+    "Added Candidate",
+    "Administrator added a new candidate."
+);
+
                     $message = 'Candidate added successfully!';
                 }
 
@@ -131,6 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+
 
     // DELETE CANDIDATE
     if ($action === 'delete') {

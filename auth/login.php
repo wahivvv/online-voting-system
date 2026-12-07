@@ -11,41 +11,66 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $username = trim($_POST["username"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    $stmt = $pdo->prepare("
-        SELECT user_id, username, password, role, account_status
-        FROM users
-        WHERE username = ?
-        LIMIT 1
-    ");
+    try {
 
-    $stmt->execute([$username]);
+        // Check which database is being used
+        $databaseName = $pdo->query("SELECT DATABASE()")->fetchColumn();
 
-    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        // Find user
+        $stmt = $pdo->prepare("
+            SELECT
+                user_id,
+                username,
+                password,
+                role,
+                account_status
+            FROM users
+            WHERE username = ?
+            LIMIT 1
+        ");
 
-    if (
-        $user &&
-        password_verify($password, $user["password"]) &&
-        $user["account_status"] === "active"
-    ) {
+        $stmt->execute([$username]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        session_regenerate_id(true);
+        if (!$user) {
 
-        $_SESSION["user_id"] = $user["user_id"];
-        $_SESSION["username"] = $user["username"];
-        $_SESSION["role"] = $user["role"];
+            $error = "Username not found in database: " . $databaseName;
 
-        if ($user["role"] === "admin") {
-            header("Location: ../admin/dashboard.php");
-            exit;
+        } elseif (!password_verify($password, $user["password"])) {
+
+            $error = "Password does not match the stored password.";
+
+        } elseif ($user["account_status"] !== "active") {
+
+            $error = "Your account is inactive.";
+
+        } elseif (!in_array($user["role"], ["admin", "voter"], true)) {
+
+            $error = "Invalid account role.";
+
+        } else {
+
+            session_regenerate_id(true);
+
+            $_SESSION["user_id"] = $user["user_id"];
+            $_SESSION["username"] = $user["username"];
+            $_SESSION["role"] = $user["role"];
+
+            if ($user["role"] === "admin") {
+                header("Location: ../admin/dashboard.php");
+                exit;
+            }
+
+            if ($user["role"] === "voter") {
+                header("Location: ../voter/dashboard.php");
+                exit;
+            }
         }
 
-        if ($user["role"] === "voter") {
-            header("Location: ../voter/dashboard.php");
-            exit;
-        }
+    } catch (PDOException $e) {
 
-    } else {
-        $error = "Invalid username or password.";
+        $error = "Database error: " . $e->getMessage();
+
     }
 }
 ?>
@@ -63,13 +88,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <h2>Online Voting System</h2>
 
-    <?php if (!empty($error)): ?>
+    <?php if ($error !== ""): ?>
         <p style="color:red;">
-            <?= htmlspecialchars($error) ?>
+            <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
         </p>
     <?php endif; ?>
 
-    <form method="POST">
+    <form method="POST" action="">
 
         <input
             type="text"

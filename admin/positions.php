@@ -69,6 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 SET position_name = ?, description = ?
                 WHERE position_id = ?
             ");
+            logActivity(
+    $pdo,
+    "Added Position",
+    "Administrator added a new position."
+);
 
             $stmt->execute([$name, $description, $id]);
 

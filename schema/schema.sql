@@ -225,3 +225,23 @@ SHOW TABLES;
 SELECT * FROM positions;
 SELECT * FROM elections;
 SELECT * FROM candidates;
+
+
+SELECT user_id, username, role, account_status
+FROM users
+WHERE username = 'admin';
+
+CREATE TABLE IF NOT EXISTS system_settings (
+    setting_id INT AUTO_INCREMENT PRIMARY KEY,
+    setting_key VARCHAR(100) NOT NULL UNIQUE,
+    setting_value TEXT NOT NULL,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);
+
+INSERT IGNORE INTO system_settings (setting_key, setting_value)
+VALUES
+('system_name', 'Online Voting System'),
+('school_name', 'Your School Name'),
+('system_description', 'Student Council Election System'),
+('contact_email', 'admin@example.com');

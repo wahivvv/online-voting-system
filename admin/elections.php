@@ -137,6 +137,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     SET status = ?
                     WHERE election_id = ?
                 ");
+                logActivity(
+    $pdo,
+    "Created Election",
+    "Administrator created a new election."
+);
 
                 $stmt->execute([$status, $id]);
 

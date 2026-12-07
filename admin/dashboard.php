@@ -112,6 +112,8 @@ $elections = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <p><a href="../auth/change-password.php">Change Password</a></p>
 
+    <p><a href="settings.php">System Settings</a></p>
+
     <hr>
 
     <h2>Election List</h2>
